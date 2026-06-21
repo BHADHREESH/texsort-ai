@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TexSort AI | Smart Textile Waste Segregation Assistant</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root{
+    --navy: #0f172a;
+    --navy-light: #1a2540;
+    --navy-border: #263352;
+    --white: #ffffff;
+    --emerald: #10b981;
+    --emerald-dark: #0c8b66;
+    --text-light: #cbd5e1;
+    --text-muted: #8b9bb8;
+    --cat-a: #10b981;
+    --cat-b: #f59e0b;
+    --cat-c: #ef4444;
+    --cat-default: #64748b;
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  body{
+    font-family: 'system-ui', 'Roboto', -apple-system, 'Segoe UI', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    height:100vh;
+    overflow:hidden;
+  }
+
+  /* ===== Layout ===== */
+  .app{
+    display:grid;
+    grid-template-rows: auto 1fr;
+    height:100vh;
+  }
+
+  /* ===== Header ===== */
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 16px 28px;
+    background: linear-gradient(180deg, #131c35 0%, var(--navy) 100%);
+    border-bottom: 1px solid var(--navy-border);
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .brand-icon{
+    width:44px; height:44px;
+    background: var(--emerald);
+    border-radius: 12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px;
+    color: var(--navy);
+    box-shadow: 0 0 0 4px rgba(16,185,129,0.12);
+  }
+  .brand-text h1{
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+  .brand-text p{
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top:2px;
+  }
+  .header-tags{
+    display:flex;
+    gap:10px;
+  }
+  .tag{
+    font-size: 11px;
+    font-weight:600;
+    padding: 6px 12px;
+    border-radius: 20px;
+    background: var(--navy-light);
+    border: 1px solid var(--navy-border);
+    color: var(--text-light);
+    display:flex; align-items:center; gap:6px;
+  }
+  .tag i{ color: var(--emerald); }
+  .tag.live::before{
+    content:"";
+    width:8px; height:8px;
+    border-radius:50%;
+    background: var(--emerald);
+    display:inline-block;
+    margin-right:4px;
+    animation: pulse 1.6s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(16,185,129,0.6); }
+    70%{ box-shadow: 0 0 0 6px rgba(16,185,129,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+  }
+
+  /* ===== Main grid ===== */
+  main{
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap: 20px;
+    padding: 20px 28px;
+    overflow:hidden;
+    height: 100%;
+  }
+
+  /* ===== Chat Panel ===== */
+  .chat-panel{
+    background: var(--white);
+    border-radius: 18px;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    color: #1e293b;
+    box-shadow: 0 20px 60px -20px rgba(0,0,0,0.5);
+  }
+  .chat-header{
+    padding: 18px 24px;
+    border-bottom: 1px solid #eef1f5;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .chat-header h2{
+    font-size:16px;
+    font-weight:700;
+    color:#0f172a;
+  }
+  .chat-header p{
+    font-size:12px;
+    color:#94a3b8;
+    margin-top:2px;
+  }
+  .chat-header .badge{
+    background: rgba(16,185,129,0.1);
+    color: var(--emerald-dark);
+    font-size:11px;
+    font-weight:700;
+    padding:6px 12px;
+    border-radius:20px;
+    display:flex; align-items:center; gap:6px;
+  }
+
+  .chat-thread{
+    flex:1;
+    overflow-y:auto;
+    padding: 22px 24px;
+    display:flex;
+    flex-direction:column;
+    gap:18px;
+  }
+  .chat-thread::-webkit-scrollbar{ width:6px; }
+  .chat-thread::-webkit-scrollbar-thumb{ background:#e2e8f0; border-radius:10px; }
+
+  .msg{
+    display:flex;
+    gap:12px;
+    max-width: 88%;
+    animation: fadeIn 0.35s ease;
+  }
+  @keyframes fadeIn{
+    from{ opacity:0; transform: translateY(6px); }
+    to{ opacity:1; transform: translateY(0); }
+  }
+  .msg.user{
+    align-self:flex-end;
+    flex-direction:row-reverse;
+  }
+  .avatar{
+    width:36px; height:36px;
+    border-radius:10px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+    font-size:15px;
+  }
+  .avatar.ai{ background: var(--navy); color: var(--emerald); }
+  .avatar.user{ background:#e2e8f0; color:#475569; }
+
+  .bubble{
+    background:#f1f5f9;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height:1.55;
+    color:#334155;
+  }
+  .msg.user .bubble{
+    background: var(--navy);
+    color: #fff;
+    border-radius: 14px;
+  }
+
+  /* AI structured report card */
+  .report-card{
+    background: #ffffff;
+    border: 1px solid #e6ebf1;
+    border-radius: 14px;
+    padding: 18px 18px 16px;
+    width: 100%;
+    box-shadow: 0 6px 20px -10px rgba(15,23,42,0.15);
+  }
+  .report-card .report-title{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color: var(--emerald-dark);
+    margin-bottom:12px;
+  }
+  .report-row{
+    display:flex;
+    gap:12px;
+    padding: 10px 0;
+    border-top: 1px solid #f1f5f9;
+  }
+  .report-row:first-of-type{ border-top:none; padding-top:0; }
+  .report-row .icon{
+    width:30px; height:30px;
+    border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px;
+    flex-shrink:0;
+    margin-top:2px;
+  }
+  .report-row .content label{
+    display:block;
+    font-size:11px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:#94a3b8;
+    margin-bottom:3px;
+  }
+  .report-row .content .value{
+    font-size:13.5px;
+    color:#1e293b;
+    line-height:1.5;
+  }
+  .category-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-size:12.5px;
+    font-weight:700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    margin-top:2px;
+  }
+  .reasoning-box{
+    margin-top:12px;
+    background:#f8fafc;
+    border-left: 3px solid var(--emerald);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    color:#475569;
+    font-style: italic;
+    line-height:1.5;
+  }
+
+  /* Typing indicator */
+  .typing{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    padding: 14px 16px;
+    background:#f1f5f9;
+    border-radius:14px;
+    width:fit-content;
+  }
+  .typing span{
+    width:7px; height:7px;
+    background:#94a3b8;
+    border-radius:50%;
+    animation: bounce 1.2s infinite ease-in-out;
+  }
+  .typing span:nth-child(2){ animation-delay: 0.15s; }
+  .typing span:nth-child(3){ animation-delay: 0.3s; }
+  @keyframes bounce{
+    0%, 80%, 100%{ transform: scale(0.6); opacity:0.4; }
+    40%{ transform: scale(1); opacity:1; }
+  }
+
+  /* Input bar */
+  .chat-input-bar{
+    padding: 16px 20px;
+    border-top: 1px solid #eef1f5;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    background:#fafbfc;
+  }
+  .chat-input-bar input{
+    flex:1;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 13px 16px;
+    font-size: 14px;
+    font-family: inherit;
+    outline:none;
+    background:#fff;
+    color:#1e293b;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .chat-input-bar input:focus{
+    border-color: var(--emerald);
+    box-shadow: 0 0 0 3px rgba(16,185,129,0.12);
+  }
+  .analyze-btn{
+    background: var(--emerald);
+    color: #052e22;
+    border:none;
+    padding: 13px 22px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor:pointer;
+    display:flex; align-items:center; gap:8px;
+    transition: background 0.15s, transform 0.1s;
+    white-space:nowrap;
+  }
+  .analyze-btn:hover{ background:#0fdca0; }
+  .analyze-btn:active{ transform: scale(0.97); }
+  .analyze-btn:disabled{
+    background:#94a3b8;
+    cursor:not-allowed;
+  }
+
+  .quick-examples{
+    padding: 0 20px 14px;
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+    background:#fafbfc;
+  }
+  .quick-chip{
+    font-size:11.5px;
+    background:#fff;
+    border:1px solid #e2e8f0;
+    color:#64748b;
+    padding:6px 12px;
+    border-radius:20px;
+    cursor:pointer;
+    transition: all 0.15s;
+  }
+  .quick-chip:hover{
+    border-color: var(--emerald);
+    color: var(--emerald-dark);
+    background: rgba(16,185,129,0.06);
+  }
+
+  /* ===== Sidebar ===== */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    overflow-y:auto;
+    padding-right:4px;
+  }
+  .sidebar::-webkit-scrollbar{ width:5px; }
+  .sidebar::-webkit-scrollbar-thumb{ background: var(--navy-border); border-radius:10px; }
+
+  .card{
+    background: var(--white);
+    color:#1e293b;
+    border-radius: 16px;
+    padding: 18px 18px;
+    box-shadow: 0 14px 40px -18px rgba(0,0,0,0.5);
+  }
+  .card-title{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:14px;
+  }
+  .card-title h3{
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+    color:#1e293b;
+    display:flex; align-items:center; gap:8px;
+  }
+  .card-title h3 i{ color: var(--emerald); }
+  .card-title .count{
+    font-size:11px;
+    font-weight:700;
+    color:#94a3b8;
+    background:#f1f5f9;
+    padding:3px 9px;
+    border-radius:12px;
+  }
+
+  /* Sorting bins */
+  .bin{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding: 11px 0;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .bin:last-child{ border-bottom:none; padding-bottom:0; }
+  .bin .bin-icon{
+    width:34px; height:34px;
+    border-radius:9px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:14px;
+    flex-shrink:0;
+  }
+  .bin .bin-info{ flex:1; min-width:0; }
+  .bin .bin-info .name{
+    font-size:13px;
+    font-weight:700;
+    color:#1e293b;
+  }
+  .bin .bin-info .sub{
+    font-size:11px;
+    color:#94a3b8;
+    margin-top:1px;
+  }
+  .bin-level{
+    width:60px;
+    text-align:right;
+  }
+  .bin-level .pct{
+    font-size:12px;
+    font-weight:700;
+  }
+  .bin-bar{
+    width:60px;
+    height:5px;
+    background:#f1f5f9;
+    border-radius:4px;
+    overflow:hidden;
+    margin-top:4px;
+  }
+  .bin-bar-fill{ height:100%; border-radius:4px; }
+
+  /* SDG metrics */
+  .metric-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .metric{
+    background:#f8fafc;
+    border-radius:12px;
+    padding: 12px 14px;
+  }
+  .metric .num{
+    font-size: 22px;
+    font-weight:800;
+    color: var(--navy);
+    display:flex; align-items:baseline; gap:4px;
+  }
+  .metric .num span{
+    font-size: 12px;
+    font-weight:700;
+    color: var(--emerald-dark);
+  }
+  .metric .label{
+    font-size:11px;
+    color:#94a3b8;
+    margin-top:4px;
+    line-height:1.4;
+  }
+  .progress-line{
+    margin-top:14px;
+  }
+  .progress-line .progress-label{
+    display:flex; justify-content:space-between;
+    font-size:11.5px;
+    color:#64748b;
+    margin-bottom:6px;
+  }
+  .progress-line .progress-label strong{ color:#1e293b; }
+  .progress-track{
+    height:8px;
+    background:#f1f5f9;
+    border-radius:6px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    height:100%;
+    background: linear-gradient(90deg, var(--emerald), #34d399);
+    border-radius:6px;
+    transition: width 0.6s ease;
+  }
+
+  /* Map placeholder */
+  .map-placeholder{
+    position:relative;
+    height: 190px;
+    border-radius: 12px;
+    background:
+      radial-gradient(circle at 30% 30%, rgba(16,185,129,0.18), transparent 40%),
+      radial-gradient(circle at 70% 60%, rgba(16,185,129,0.12), transparent 45%),
+      repeating-linear-gradient(0deg, #eef2f7 0px, #eef2f7 1px, #f8fafc 1px, #f8fafc 26px),
+      repeating-linear-gradient(90deg, #eef2f7 0px, #eef2f7 1px, #f8fafc 1px, #f8fafc 26px);
+    overflow:hidden;
+    border: 1px solid #eef1f5;
+  }
+  .map-pin{
+    position:absolute;
+    width:26px; height:26px;
+    background: var(--navy);
+    border-radius:50% 50% 50% 0;
+    transform: rotate(-45deg);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 4px 10px rgba(15,23,42,0.3);
+  }
+  .map-pin i{
+    transform: rotate(45deg);
+    color: var(--emerald);
+    font-size:11px;
+  }
+  .map-pin.active{ background: var(--emerald); }
+  .map-pin.active i{ color:#052e22; }
+  .map-pin::after{
+    content:"";
+    position:absolute;
+    inset:-6px;
+    border-radius:50%;
+    border: 2px solid rgba(16,185,129,0.35);
+    animation: ripple 2.4s infinite;
+  }
+  @keyframes ripple{
+    0%{ transform: scale(0.6) rotate(45deg); opacity:0.9; }
+    100%{ transform: scale(2.2) rotate(45deg); opacity:0; }
+  }
+  .map-label{
+    position:absolute;
+    font-size:9.5px;
+    font-weight:700;
+    color:#475569;
+    background:rgba(255,255,255,0.9);
+    padding:2px 6px;
+    border-radius:5px;
+    white-space:nowrap;
+  }
+  .vendor-list{
+    margin-top: 12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .vendor{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:12px;
+  }
+  .vendor .dot{
+    width:8px; height:8px;
+    border-radius:50%;
+    flex-shrink:0;
+  }
+  .vendor .vname{ font-weight:700; color:#1e293b; }
+  .vendor .vtype{ color:#94a3b8; font-size:11px; }
+
+  /* Responsive */
+  @media (max-width: 980px){
+    main{ grid-template-columns: 1fr; overflow-y:auto; }
+    body{ overflow-y:auto; height:auto; }
+    .app{ height:auto; }
+    .chat-thread{ max-height: 50vh; }
+    .header-tags{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon"><i class="fa-solid fa-recycle"></i></div>
+      <div class="brand-text">
+        <h1>TexSort AI</h1>
+        <p>Smart Textile Waste Segregation Assistant &mdash; Karur, Tamil Nadu</p>
+      </div>
+    </div>
+    <div class="header-tags">
+      <span class="tag live">Granite LLM &mdash; Online</span>
+      <span class="tag"><i class="fa-solid fa-leaf"></i> SDG 12 &amp; SDG 11</span>
+      <span class="tag"><i class="fa-solid fa-industry"></i> Karur Pilot Unit</span>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- CHAT PANEL -->
+    <section class="chat-panel">
+      <div class="chat-header">
+        <div>
+          <h2>Waste Sorting Assistant</h2>
+          <p>Describe the scrap material in plain text to get instant sorting guidance</p>
+        </div>
+        <div class="badge"><i class="fa-solid fa-microchip"></i> AI Reasoning Active</div>
+      </div>
+
+      <div class="chat-thread" id="chatThread">
+        <div class="msg ai">
+          <div class="avatar ai"><i class="fa-solid fa-robot"></i></div>
+          <div class="bubble">
+            Hello! I'm TexSort AI. Describe any fabric scrap, cutting, or yarn waste &mdash;
+            for example <em>"100% combed cotton blue bedsheet cuts"</em> &mdash; and I'll tell you
+            the correct sorting bin, safety steps, and where it can go for upcycling in Karur.
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-examples">
+        <div class="quick-chip" data-example="100% combed cotton blue bedsheet cuts">100% combed cotton blue bedsheet cuts</div>
+        <div class="quick-chip" data-example="Polyester blend shiny curtain border trimmings">Polyester blend shiny curtain border trimmings</div>
+        <div class="quick-chip" data-example="Heavy dyed canvas linen margins">Heavy dyed canvas linen margins</div>
+      </div>
+
+      <div class="chat-input-bar">
+        <input type="text" id="userInput" placeholder="Describe the textile scrap material..." autocomplete="off">
+        <button class="analyze-btn" id="analyzeBtn">
+          <i class="fa-solid fa-wand-magic-sparkles"></i> Analyze
+        </button>
+      </div>
+    </section>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+      <!-- Sorting Bins -->
+      <div class="card">
+        <div class="card-title">
+          <h3><i class="fa-solid fa-boxes-stacked"></i> Current Sorting Bins</h3>
+          <span class="count">4 active</span>
+        </div>
+
+        <div class="bin">
+          <div class="bin-icon" style="background:rgba(16,185,129,0.12); color:#10b981;"><i class="fa-solid fa-leaf"></i></div>
+          <div class="bin-info">
+            <div class="name">Category A &mdash; Pure Cotton</div>
+            <div class="sub">Handloom &amp; rag-mat grade</div>
+          </div>
+          <div class="bin-level">
+            <div class="pct" style="color:#10b981;">62%</div>
+            <div class="bin-bar"><div class="bin-bar-fill" style="width:62%; background:#10b981;"></div></div>
+          </div>
+        </div>
+
+        <div class="bin">
+          <div class="bin-icon" style="background:rgba(245,158,11,0.12); color:#f59e0b;"><i class="fa-solid fa-layer-group"></i></div>
+          <div class="bin-info">
+            <div class="name">Category B &mdash; Coarse Fiber</div>
+            <div class="sub">Canvas, linen, denim margins</div>
+          </div>
+          <div class="bin-level">
+            <div class="pct" style="color:#f59e0b;">48%</div>
+            <div class="bin-bar"><div class="bin-bar-fill" style="width:48%; background:#f59e0b;"></div></div>
+          </div>
+        </div>
+
+        <div class="bin">
+          <div class="bin-icon" style="background:rgba(239,68,68,0.12); color:#ef4444;"><i class="fa-solid fa-flask-vial"></i></div>
+          <div class="bin-info">
+            <div class="name">Category C &mdash; Synthetic/Polymer</div>
+            <div class="sub">Polyester, nylon, blends</div>
+          </div>
+          <div class="bin-level">
+            <div class="pct" style="color:#ef4444;">81%</div>
+            <div class="bin-bar"><div class="bin-bar-fill" style="width:81%; background:#ef4444;"></div></div>
+          </div>
+        </div>
+
+        <div class="bin">
+          <div class="bin-icon" style="background:rgba(100,116,139,0.12); color:#64748b;"><i class="fa-solid fa-box-archive"></i></div>
+          <div class="bin-info">
+            <div class="name">General Mixed Storage</div>
+            <div class="sub">Pending manual sort audit</div>
+          </div>
+          <div class="bin-level">
+            <div class="pct" style="color:#64748b;">29%</div>
+            <div class="bin-bar"><div class="bin-bar-fill" style="width:29%; background:#64748b;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SDG 12 Tracking -->
+      <div class="card">
+        <div class="card-title">
+          <h3><i class="fa-solid fa-chart-line"></i> SDG 12 Tracking</h3>
+          <span class="count">Today</span>
+        </div>
+        <div class="metric-grid">
+          <div class="metric">
+            <div class="num" id="metricItems">0<span>items</span></div>
+            <div class="label">Materials classified by AI</div>
+          </div>
+          <div class="metric">
+            <div class="num" id="metricDiverted">0<span>kg</span></div>
+            <div class="label">Waste diverted from landfill</div>
+          </div>
+        </div>
+        <div class="progress-line">
+          <div class="progress-label"><span>Target 12.5 &mdash; Diversion Rate</span><strong id="progressPct">68%</strong></div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:68%;"></div></div>
+        </div>
+      </div>
+
+      <!-- Upcycling Vendor Map -->
+      <div class="card">
+        <div class="card-title">
+          <h3><i class="fa-solid fa-map-location-dot"></i> Karur Vendor Network</h3>
+          <span class="count">3 nodes</span>
+        </div>
+        <div class="map-placeholder" id="vendorMap">
+          <div class="map-pin" id="pinHandloom" style="top:30px; left:40px;"><i class="fa-solid fa-scroll"></i></div>
+          <div class="map-label" style="top:58px; left:18px;">Handloom Weavers</div>
+
+          <div class="map-pin" id="pinSpinners" style="top:95px; left:160px;"><i class="fa-solid fa-circle-nodes"></i></div>
+          <div class="map-label" style="top:123px; left:140px;">Shoddy Yarn Spinners</div>
+
+          <div class="map-pin" id="pinPolymer" style="top:40px; left:225px;"><i class="fa-solid fa-industry"></i></div>
+          <div class="map-label" style="top:68px; left:175px;">Polymer Recovery</div>
+        </div>
+        <div class="vendor-list">
+          <div class="vendor"><span class="dot" style="background:#10b981;"></span> <span class="vname">Handloom Artisans Network</span> <span class="vtype">&mdash; Rag-mat &amp; rug weaving</span></div>
+          <div class="vendor"><span class="dot" style="background:#f59e0b;"></span> <span class="vname">Coarse Twine Spinners</span> <span class="vtype">&mdash; Shoddy yarn</span></div>
+          <div class="vendor"><span class="dot" style="background:#ef4444;"></span> <span class="vname">Regional Polymer Recovery</span> <span class="vtype">&mdash; Synthetic recycling</span></div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+</div>
+
+<script>
+  const chatThread = document.getElementById('chatThread');
+  const userInput = document.getElementById('userInput');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  // SDG tracking state
+  let itemsClassified = 0;
+  let wasteDiverted = 0; // kg
+  const metricItems = document.getElementById('metricItems');
+  const metricDiverted = document.getElementById('metricDiverted');
+  const progressFill = document.getElementById('progressFill');
+  const progressPct = document.getElementById('progressPct');
+
+  // ---- Knowledge base: hardcoded Granite LLM simulation ----
+  const knowledgeBase = [
+    {
+      match: ["100% combed cotton blue bedsheet cuts", "combed cotton", "cotton bedsheet", "pure cotton"],
+      reasoning: "Detected pure premium natural fiber. No synthetic contamination. High value for mechanical spinning and handloom reconstruction.",
+      classification: "Category A &mdash; Pure Cotton Bin",
+      categoryClass: "a",
+      safety: "Standard fabric handling. No respiratory hazards.",
+      route: "Dispatched to Local Karur Handloom Artisans Network for premium rag-mat / rug weaving production.",
+      weightKg: 12
+    },
+    {
+      match: ["polyester blend shiny curtain border trimmings", "polyester", "curtain border", "synthetic", "nylon"],
+      reasoning: "Detected multi-polymer synthetic fiber matrix. High risk of melting and blend contamination if mixed with organic waste.",
+      classification: "Category C &mdash; Synthetic / Polymer Bin",
+      categoryClass: "c",
+      safety: "Wear protective particle mask due to fine synthetic thread fraying.",
+      route: "Logged for bulk transit to the Regional Chemical Polymer Recovery Facility.",
+      weightKg: 8
+    },
+    {
+      match: ["heavy dyed canvas linen margins", "canvas", "linen", "dyed canvas", "bast fiber"],
+      reasoning: "Detected dense bast plant fiber with heavy pigment dyes. Requires pre-sorting assessment for color bleeding.",
+      classification: "Category B &mdash; Coarse Natural Fiber Bin",
+      categoryClass: "b",
+      safety: "Store in a low-humidity dry storage bin to avoid pigment mold degradation.",
+      route: "Routed to local coarse twine and shoddy yarn spinners.",
+      weightKg: 10
+    }
+  ];
+
+  const defaultResult = {
+    reasoning: "Input does not closely match a known high-confidence fiber profile. Flagging for human verification before final routing.",
+    classification: "General Mixed Textile Storage",
+    categoryClass: "default",
+    safety: "Keep away from moisture sources.",
+    route: "Held for manual sort audit.",
+    weightKg: 5
+  };
+
+  const categoryStyles = {
+    a: { bg: "rgba(16,185,129,0.12)", color: "#0c8b66", icon: "fa-leaf" },
+    b: { bg: "rgba(245,158,11,0.14)", color: "#b45309", icon: "fa-layer-group" },
+    c: { bg: "rgba(239,68,68,0.12)", color: "#b91c1c", icon: "fa-flask-vial" },
+    default: { bg: "rgba(100,116,139,0.14)", color: "#475569", icon: "fa-box-archive" }
+  };
+
+  function findResult(text){
+    const lower = text.toLowerCase().trim();
+    for(const entry of knowledgeBase){
+      for(const phrase of entry.match){
+        if(lower.includes(phrase.toLowerCase())){
+          return entry;
+        }
+      }
+    }
+    return defaultResult;
+  }
+
+  function appendUserMessage(text){
+    const msg = document.createElement('div');
+    msg.className = 'msg user';
+    msg.innerHTML = `
+      <div class="avatar user"><i class="fa-solid fa-user"></i></div>
+      <div class="bubble">${escapeHtml(text)}</div>
+    `;
+    chatThread.appendChild(msg);
+    scrollToBottom();
+  }
+
+  function appendTypingIndicator(){
+    const msg = document.createElement('div');
+    msg.className = 'msg ai';
+    msg.id = 'typingIndicator';
+    msg.innerHTML = `
+      <div class="avatar ai"><i class="fa-solid fa-robot"></i></div>
+      <div class="typing"><span></span><span></span><span></span></div>
+    `;
+    chatThread.appendChild(msg);
+    scrollToBottom();
+  }
+
+  function removeTypingIndicator(){
+    const el = document.getElementById('typingIndicator');
+    if(el) el.remove();
+  }
+
+  function appendAiResult(result){
+    const style = categoryStyles[result.categoryClass];
+    const msg = document.createElement('div');
+    msg.className = 'msg ai';
+    msg.innerHTML = `
+      <div class="avatar ai"><i class="fa-solid fa-robot"></i></div>
+      <div class="report-card">
+        <div class="report-title"><i class="fa-solid fa-circle-check"></i> Analysis Complete</div>
+
+        <div class="report-row">
+          <div class="icon" style="background:${style.bg}; color:${style.color};"><i class="fa-solid ${style.icon}"></i></div>
+          <div class="content">
+            <label>Classification</label>
+            <div class="value">
+              <span class="category-chip" style="background:${style.bg}; color:${style.color};">${result.classification}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="report-row">
+          <div class="icon" style="background:rgba(15,23,42,0.06); color:#0f172a;"><i class="fa-solid fa-shield-halved"></i></div>
+          <div class="content">
+            <label>Safety Instructions</label>
+            <div class="value">${result.safety}</div>
+          </div>
+        </div>
+
+        <div class="report-row">
+          <div class="icon" style="background:rgba(16,185,129,0.12); color:#0c8b66;"><i class="fa-solid fa-route"></i></div>
+          <div class="content">
+            <label>Local Route</label>
+            <div class="value">${result.route}</div>
+          </div>
+        </div>
+
+        <div class="reasoning-box">
+          <i class="fa-solid fa-brain"></i> &nbsp;<strong>AI Reasoning:</strong> ${result.reasoning}
+        </div>
+      </div>
+    `;
+    chatThread.appendChild(msg);
+    scrollToBottom();
+  }
+
+  function scrollToBottom(){
+    chatThread.scrollTop = chatThread.scrollHeight;
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function updateMetrics(weightKg){
+    itemsClassified += 1;
+    wasteDiverted += weightKg;
+    metricItems.textContent = '';
+    metricItems.append(itemsClassified, Object.assign(document.createElement('span'), {textContent: 'items'}));
+    metricDiverted.textContent = '';
+    metricDiverted.append(wasteDiverted, Object.assign(document.createElement('span'), {textContent: 'kg'}));
+
+    // Nudge the diversion rate progress bar upward slightly with each classification
+    let current = parseInt(progressFill.style.width) || 68;
+    current = Math.min(current + 1, 96);
+    progressFill.style.width = current + '%';
+    progressPct.textContent = current + '%';
+  }
+
+  function highlightVendor(categoryClass){
+    document.querySelectorAll('.map-pin').forEach(p => p.classList.remove('active'));
+    if(categoryClass === 'a'){
+      document.getElementById('pinHandloom').classList.add('active');
+    } else if(categoryClass === 'b'){
+      document.getElementById('pinSpinners').classList.add('active');
+    } else if(categoryClass === 'c'){
+      document.getElementById('pinPolymer').classList.add('active');
+    }
+  }
+
+  function handleAnalyze(){
+    const text = userInput.value.trim();
+    if(!text) return;
+
+    appendUserMessage(text);
+    userInput.value = '';
+    analyzeBtn.disabled = true;
+    appendTypingIndicator();
+
+    setTimeout(() => {
+      removeTypingIndicator();
+      const result = findResult(text);
+      appendAiResult(result);
+      updateMetrics(result.weightKg);
+      highlightVendor(result.categoryClass);
+      analyzeBtn.disabled = false;
+      userInput.focus();
+    }, 1000);
+  }
+
+  analyzeBtn.addEventListener('click', handleAnalyze);
+  userInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') handleAnalyze();
+  });
+
+  document.querySelectorAll('.quick-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      userInput.value = chip.dataset.example;
+      handleAnalyze();
+    });
+  });
+</script>
+</body>
+</html>
